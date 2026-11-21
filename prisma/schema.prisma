@@ -1,0 +1,136 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum TemplateTier {
+  regular
+  standard
+  premium
+}
+
+enum OrderStatus {
+  pending
+  in_progress
+  review
+  live
+  cancelled
+}
+
+enum PaymentStatus {
+  unpaid
+  advance_50
+  paid
+}
+
+enum JobStatus {
+  queued
+  processing
+  completed
+  failed
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         String   @default("SUPER_ADMIN")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Template {
+  id             String          @id @default(cuid())
+  slug           String          @unique
+  title          String
+  tier           TemplateTier    @default(standard)
+  category       String
+  priceBdt       Int
+  descriptionBn  String
+  descriptionEn  String
+  featuresBn     String[]        @default([])
+  featuresEn     String[]        @default([])
+  accentColor    String          @default("#ff7a59")
+  gradientCss    String          @default("linear-gradient(135deg, #1d4ed8, #0f172a)")
+  featured       Boolean         @default(false)
+  isPublished    Boolean         @default(true)
+  demoUrl        String?
+  thumbnailUrl   String?
+  sourceHtml     String?         @db.Text
+  views          Int             @default(0)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  orders         Order[]
+  screenshotJobs ScreenshotJob[]
+
+  @@index([tier, category, isPublished])
+  @@index([featured])
+}
+
+model Order {
+  id             String        @id @default(cuid())
+  orderCode      String        @unique
+  templateId     String?
+  template       Template?     @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  templateTitle  String        @default("Custom Design")
+  customerName   String
+  whatsappNumber String
+  domainOption   String        @default("Free Subdomain")
+  notes          String?       @db.Text
+  amountBdt      Int?
+  paymentMethod  String?       // bkash | nagad | rocket | bank
+  paymentTrxId   String?
+  paymentStatus  PaymentStatus @default(unpaid)
+  status         OrderStatus   @default(pending)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([status, createdAt])
+  @@index([whatsappNumber])
+}
+
+model ScreenshotJob {
+  id            String    @id @default(cuid())
+  templateId    String
+  template      Template  @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  status        JobStatus @default(queued)
+  screenshotUrl String?
+  errorMessage  String?
+  createdAt     DateTime  @default(now())
+  completedAt   DateTime?
+
+  @@index([status, createdAt])
+}
+
+model SiteSetting {
+  key       String   @id
+  value     String   @db.Text
+  updatedAt DateTime @updatedAt
+}
+
+model Counter {
+  id     String @id @default(cuid())
+  name   String @unique
+  value  Int    @default(0)
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     String?
+  entityType String
+  entityId  String
+  action    String
+  payload   Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
