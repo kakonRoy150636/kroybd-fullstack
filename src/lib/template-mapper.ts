@@ -10,9 +10,15 @@ export function mapDbTemplateToItem(t: Template): TemplateItem {
     category: (t.category ?? "Portfolio") as unknown as TemplateItem["category"],
     priceBdt: t.priceBdt,
     description: t.descriptionBn || t.descriptionEn || "",
+    titleBn: t.title,
+    titleEn: t.title,
+    descriptionBn: t.descriptionBn,
+    descriptionEn: t.descriptionEn,
     thumbnail: t.thumbnailUrl || "/brand/kroybd-logo.png",
     demoUrl: t.demoUrl || `/api/templates/${t.slug}/preview`,
     features: (t.featuresBn?.length ? t.featuresBn : t.featuresEn) ?? ["অন্যান্য"],
+    featuresBn: t.featuresBn,
+    featuresEn: t.featuresEn,
     featured: !!t.featured,
   };
 }

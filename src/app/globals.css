@@ -25,10 +25,10 @@
   --surface: #12151f;
   --surface-hover: #1a2138;
   --border: rgba(255, 255, 255, 0.08);
-  --accent: #ff7a59;
+  --accent: #ff6148;
   --accent-text: #0a0a0c;
-  --accent-2: #2563eb;
-  --glow-left: rgba(255, 122, 89, 0.18);
+  --accent-2: #2b67e8;
+  --glow-left: rgba(255, 97, 72, 0.18);
   --glow-right: rgba(37, 99, 235, 0.16);
   --card-active-bg: linear-gradient(145deg, rgba(37, 99, 235, 0.18), rgba(30, 58, 138, 0.94));
   --card-active-border: rgba(96, 165, 250, 0.6);
@@ -40,7 +40,6 @@
 html {
   background-color: var(--bg);
   color: #f9fafb;
-  scroll-behavior: smooth;
 }
 
 body {
@@ -96,12 +95,13 @@ body {
   position: fixed;
   top: 0;
   left: 0;
-  width: 0%;
+  width: 100%;
   height: 3px;
   background: linear-gradient(90deg, var(--accent), var(--accent-2));
   z-index: 60;
   pointer-events: none;
-  transition: width 0.05s linear;
+  transform: scaleX(0);
+  transform-origin: left center;
 }
 
 /* Premium animations */
@@ -136,10 +136,10 @@ body {
 
 @keyframes pulseGlowCoral {
   0%, 100% {
-    box-shadow: 0 0 0 0 rgba(255, 122, 89, 0.4);
+    box-shadow: 0 0 0 0 rgba(255, 97, 72, 0.4);
   }
   50% {
-    box-shadow: 0 0 0 8px rgba(255, 122, 89, 0);
+    box-shadow: 0 0 0 8px rgba(255, 97, 72, 0);
   }
 }
 
@@ -207,7 +207,7 @@ button:focus {
 }
 
 [data-theme="coral-blue"] ::selection {
-  background: rgba(255, 122, 89, 0.35);
+  background: rgba(255, 97, 72, 0.35);
 }
 
 /* Utilities */

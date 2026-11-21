@@ -1,36 +1,39 @@
 import Link from "next/link";
 import { BrandLogo } from "./BrandLogo";
 import { SITE_CONFIG, buildWhatsAppUrl } from "@/data/config";
-
-const FOOTER_LINKS = [
-  { label: "সব টেমপ্লেট", href: "/templates" },
-  { label: "প্রাইসিং টিয়ার", href: "/#pricing" },
-  { label: "কীভাবে কাজ করে", href: "/#how-it-works" },
-  { label: "কাস্টম অর্ডার", href: "/order" },
-];
-
-const FOOTER_COLLECTIONS = [
-  { label: "রেগুলার টেমপ্লেট", href: "/templates?tier=regular" },
-  { label: "স্ট্যান্ডার্ড টেমপ্লেট", href: "/templates?tier=standard" },
-  { label: "প্রিমিয়াম টেমপ্লেট", href: "/templates?tier=premium" },
-  { label: "অ্যাডমিন প্যানেল", href: "/admin" },
-];
+import { MESSAGES } from "@/data/i18n";
+import { getServerLocale } from "@/lib/server-locale";
 
 export function Footer() {
+  const locale = getServerLocale();
+  const copy = MESSAGES[locale];
+  const footerLinks = [
+    { label: copy.nav.templates, href: "/templates" },
+    { label: copy.nav.pricing, href: "/#pricing" },
+    { label: copy.nav.howItWorks, href: "/#how-it-works" },
+    { label: copy.home.customOrder, href: "/order" },
+  ];
+  const collections = [
+    { label: copy.footer.regularTemplates, href: "/templates?tier=regular" },
+    { label: copy.footer.standardTemplates, href: "/templates?tier=standard" },
+    { label: copy.footer.premiumTemplates, href: "/templates?tier=premium" },
+    { label: copy.nav.adminPanel, href: "/admin" },
+  ];
+
   return (
     <footer className="border-t border-white/10 mt-20 py-12 px-4">
       <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-10 text-sm">
         <div className="space-y-3">
-          <BrandLogo size="lg" className="bg-white/90 rounded-xl p-1.5 drop-shadow-md" />
+          <BrandLogo size="lg" />
           <p className="text-gray-400 leading-relaxed">
-            মাত্র ২৪ ঘণ্টায় আপনার ব্যবসা, পোর্টফোলিও বা ইভেন্টের জন্য প্রফেশনাল ও আল্ট্রা-ফাস্ট ওয়েবসাইট।
+            {copy.footer.description}
           </p>
         </div>
 
         <div>
-          <h4 className="font-semibold text-white mb-3 tracking-tight uppercase text-xs">কুইক লিংক</h4>
+          <h4 className="font-semibold text-white mb-3 tracking-tight uppercase text-xs">{copy.footer.quickLinks}</h4>
           <ul className="space-y-2 text-gray-400">
-            {FOOTER_LINKS.map((link) => (
+            {footerLinks.map((link) => (
               <li key={link.label}>
                 <Link href={link.href} className="hover:text-white transition-colors">
                   {link.label}
@@ -41,9 +44,9 @@ export function Footer() {
         </div>
 
         <div>
-          <h4 className="font-semibold text-white mb-3 tracking-tight uppercase text-xs">ক্যাটাগরি</h4>
+          <h4 className="font-semibold text-white mb-3 tracking-tight uppercase text-xs">{copy.footer.collections}</h4>
           <ul className="space-y-2 text-gray-400">
-            {FOOTER_COLLECTIONS.map((item) => (
+            {collections.map((item) => (
               <li key={item.label}>
                 <Link href={item.href} className="hover:text-white transition-colors">
                   {item.label}
@@ -54,19 +57,19 @@ export function Footer() {
         </div>
 
         <div>
-          <h4 className="font-semibold text-white mb-3 tracking-tight uppercase text-xs">যোগাযোগ</h4>
+          <h4 className="font-semibold text-white mb-3 tracking-tight uppercase text-xs">{copy.footer.contact}</h4>
           <ul className="space-y-2 text-gray-400">
             <li>{SITE_CONFIG.email}</li>
             <li>{SITE_CONFIG.displayPhone}</li>
             <li className="pt-1">
               <a
-                href={buildWhatsAppUrl("হ্যালো ক্রয় বিডি, আমি সাপোর্ট চাই।")}
+                href={buildWhatsAppUrl(copy.footer.supportMessage)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 font-medium hover:text-white transition-colors"
                 style={{ color: "var(--accent)" }}
               >
-                সরাসরি WhatsApp চ্যাট →
+                {copy.footer.directChat}
               </a>
             </li>
           </ul>
@@ -74,7 +77,9 @@ export function Footer() {
       </div>
 
       <div className="max-w-7xl mx-auto mt-12 pt-8 border-t border-white/10 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-gray-500">
-        <p>© {new Date().getFullYear()} {SITE_CONFIG.brandName} ({SITE_CONFIG.brandEn}). সর্বস্বত্ব সংরক্ষিত।</p>
+        <p>
+          © {new Date().getFullYear()} {locale === "bn" ? `${SITE_CONFIG.brandName} (${SITE_CONFIG.brandEn})` : `KROY (${SITE_CONFIG.brandEn})`}. {copy.footer.allRightsReserved}
+        </p>
         <div className="flex items-center gap-4 text-gray-400">
           <a
             href={SITE_CONFIG.socials.facebook}

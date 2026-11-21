@@ -3,6 +3,9 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ShoppingBag, CheckCircle2 } from "lucide-react";
+import { formatPrice, getLocalizedTemplate, INITIAL_TEMPLATES } from "@/data/templates";
+import { useLanguage } from "@/components/LanguageProvider";
+import { MESSAGES } from "@/data/i18n";
 
 type TemplateOption = {
   id: string;
@@ -13,13 +16,15 @@ type TemplateOption = {
 
 function OrderContent() {
   const params = useSearchParams();
+  const { locale } = useLanguage();
+  const copy = MESSAGES[locale];
   const preSlug = params.get("template") || "";
 
   const [templates, setTemplates] = useState<TemplateOption[]>([]);
   const [selectedSlug, setSelectedSlug] = useState(preSlug);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [domainNeed, setDomainNeed] = useState("না, ফ্রি সাবডোমেইন চলবে");
+  const [domainNeed, setDomainNeed] = useState("free");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [order, setOrder] = useState<{ orderCode: string; whatsappUrl: string } | null>(null);
@@ -34,7 +39,7 @@ function OrderContent() {
       headers: { Accept: "application/json" },
     })
       .then((res) => {
-        if (!res.ok) throw new Error("টেমপ্লেট তালিকা লোড করা যায়নি");
+        if (!res.ok) throw new Error(copy.order.templateLoadError);
         return res.json();
       })
       .then((data) => {
@@ -50,11 +55,17 @@ function OrderContent() {
       })
       .catch((err) => {
         console.error("[order page] template fetch failed:", err);
+        if (!cancelled) setError(copy.order.templateLoadError);
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [copy.order.templateLoadError]);
+
+  const getTemplateTitle = (template: TemplateOption) => {
+    const staticTemplate = INITIAL_TEMPLATES.find((item) => item.slug === template.slug);
+    return staticTemplate ? getLocalizedTemplate(staticTemplate, locale).title : template.title;
+  };
 
   const handleReset = () => {
     setOrder(null);
@@ -71,8 +82,8 @@ function OrderContent() {
     setError(null);
 
     const tplTitle = selectedTemplate
-      ? `${selectedTemplate.title} (৳${selectedTemplate.priceBdt})`
-      : "কাস্টম ডিজাইন";
+      ? `${getTemplateTitle(selectedTemplate)} (${formatPrice(selectedTemplate.priceBdt, locale)})`
+      : copy.order.customDesign;
 
     try {
       const res = await fetch("/api/orders", {
@@ -83,7 +94,7 @@ function OrderContent() {
           templateTitle: tplTitle,
           customerName: name,
           whatsappNumber: phone,
-          domainOption: domainNeed,
+          domainOption: domainNeed === "free" ? copy.order.freeSubdomain : domainNeed === "new" ? copy.order.newDomain : copy.order.existingDomain,
           notes: notes || undefined,
         }),
       });
@@ -91,12 +102,13 @@ function OrderContent() {
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(data.error || "অর্ডার তৈরি করা যায়নি");
+        throw new Error(copy.order.createOrderError);
       }
 
       setOrder({ orderCode: data.order.orderCode, whatsappUrl: data.whatsappUrl });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "কোনো সমস্যা হয়েছে");
+      console.error("[order page] submission failed:", err);
+      setError(err instanceof Error && err.message === copy.order.createOrderError ? err.message : copy.order.genericError);
     } finally {
       setSubmitting(false);
     }
@@ -109,11 +121,11 @@ function OrderContent() {
           <div className="space-y-4 text-center">
             <div className="flex items-center justify-center gap-2">
               <CheckCircle2 className="w-10 h-10 text-emerald-400" />
-              <span className="text-2xl font-bold text-white">অর্ডার কনফার্ম হয়েছে!</span>
+              <span className="text-2xl font-bold text-white">{copy.order.confirmed}</span>
             </div>
             <p className="text-gray-300">
-              আপনার অর্ডার কোড <span className="font-mono font-bold text-white">#{order.orderCode}</span>।
-              ২৪ ঘণ্টার কাউন্টডাউন শুরু হয়েছে।
+              {copy.order.orderCode} <span className="font-mono font-bold text-white">#{order.orderCode}</span>.{" "}
+              {copy.order.countdown}
             </p>
             <a
               href={order.whatsappUrl}
@@ -123,17 +135,17 @@ function OrderContent() {
               style={{ backgroundColor: "var(--accent)", color: "var(--accent-text)" }}
             >
               <ShoppingBag className="w-4 h-4" />
-              <span>WhatsApp-এ অর্ডার পাঠান →</span>
+              <span>{copy.order.sendWhatsApp}</span>
             </a>
             <button onClick={handleReset} className="text-sm text-gray-400 hover:text-white underline">
-              নতুন অর্ডার করুন
+              {copy.order.newOrder}
             </button>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
-            <h1 className="text-2xl font-bold text-white">অর্ডার কনফার্ম করুন</h1>
+            <h1 className="text-2xl font-bold text-white">{copy.order.title}</h1>
             <p className="text-sm text-gray-400 mt-1 mb-6">
-              তথ্য পূরণ করে অর্ডার সাবমিট করলে আমরা টেলিগ্রাম ও হোয়াটসঅ্যাপে নোটিফিকেশন পাবো। অর্ডার কোড পেয়ে WhatsApp-এ পাঠান।
+              {copy.order.instructions}
             </p>
 
             {error && (
@@ -141,45 +153,45 @@ function OrderContent() {
             )}
 
             <div>
-              <label className="text-xs text-gray-300 block mb-1.5">পছন্দের টেমপ্লেট</label>
+              <label className="text-xs text-gray-300 block mb-1.5">{copy.order.templateLabel}</label>
               <select
                 value={selectedSlug}
                 onChange={(e) => setSelectedSlug(e.target.value)}
                 className="w-full rounded-xl bg-black/60 border border-white/15 px-4 py-3 text-sm text-white"
               >
-                <option value="">কাস্টম ডিজাইন (নতুন করে বানাব)</option>
+                <option value="">{copy.order.customOption}</option>
                 {templates.map((t) => (
                   <option key={t.slug} value={t.slug}>
-                    {t.title} — ৳{t.priceBdt}
+                    {getTemplateTitle(t)} — {formatPrice(t.priceBdt, locale)}
                   </option>
                 ))}
               </select>
             </div>
             <input
               required
-              placeholder="আপনার নাম"
+              placeholder={copy.order.namePlaceholder}
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="w-full rounded-xl bg-black/40 border border-white/15 px-4 py-3 text-sm text-white"
             />
             <input
               required
-              placeholder="WhatsApp / মোবাইল নম্বর"
+              placeholder={copy.order.phonePlaceholder}
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               className="w-full rounded-xl bg-black/40 border border-white/15 px-4 py-3 text-sm text-white"
             />
             <div>
-              <label className="text-xs text-gray-300 block mb-1.5">ডোমেইন ও হোস্টিং</label>
+              <label className="text-xs text-gray-300 block mb-1.5">{copy.order.domainLabel}</label>
               <select value={domainNeed} onChange={(e) => setDomainNeed(e.target.value)} className="w-full rounded-xl bg-black/60 border border-white/15 px-4 py-3 text-sm text-white">
-                <option>না, ফ্রি সাবডোমেইন চলবে</option>
-                <option>হ্যাঁ, নতুন .com ডোমেইন লাগবে</option>
-                <option>আমার নিজের ডোমেইন আছে</option>
+                <option value="free">{copy.order.freeSubdomain}</option>
+                <option value="new">{copy.order.newDomain}</option>
+                <option value="existing">{copy.order.existingDomain}</option>
               </select>
             </div>
             <textarea
               rows={4}
-              placeholder="আপনার ব্যবসার নাম, কালার পছন্দ বা বিশেষ নির্দেশনা..."
+              placeholder={copy.order.notesPlaceholder}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               className="w-full rounded-xl bg-black/40 border border-white/15 px-4 py-3 text-sm text-white"
@@ -190,25 +202,25 @@ function OrderContent() {
               className="w-full py-3.5 rounded-xl font-bold text-sm disabled:opacity-60 transition"
               style={{ backgroundColor: "var(--accent)", color: "var(--accent-text)" }}
             >
-              {submitting ? "অর্ডার সাবমিট হচ্ছে..." : "অর্ডার সাবমিট করুন →"}
+              {submitting ? copy.order.submitting : copy.order.submit}
             </button>
           </form>
         )}
       </div>
 
       <div className="lg:col-span-5 glass-panel rounded-3xl p-7 h-fit space-y-4">
-        <h2 className="text-lg font-bold text-white">অর্ডার সামারি</h2>
+        <h2 className="text-lg font-bold text-white">{copy.order.summary}</h2>
         <div className="p-4 rounded-2xl bg-black/40 border border-white/10">
-          <p className="text-xs text-gray-400">নির্বাচিত প্যাকেজ</p>
-          <p className="text-base font-bold text-white mt-1">{selectedTemplate ? selectedTemplate.title : "কাস্টম ওয়েবসাইট"}</p>
+          <p className="text-xs text-gray-400">{copy.order.selectedPackage}</p>
+          <p className="text-base font-bold text-white mt-1">{selectedTemplate ? getTemplateTitle(selectedTemplate) : copy.order.customWebsite}</p>
           <p className="text-xl font-extrabold mt-2" style={{ color: "var(--accent)" }}>
-            {selectedTemplate ? `৳${selectedTemplate.priceBdt.toLocaleString("bn-BD")}` : "আলোচনা সাপেক্ষে"}
+            {selectedTemplate ? formatPrice(selectedTemplate.priceBdt, locale) : copy.order.negotiable}
           </p>
         </div>
         <div className="text-xs text-gray-300 space-y-2 leading-relaxed">
-          <p>• ডেলিভারি সময়: ২৪ ঘণ্টা (রেডিমেড টেমপ্লেট)</p>
-          <p>• পেমেন্ট: বিকাশ / নগদ (৫০% অগ্রিম, ৫০% ডেলিভারির পর)</p>
-          <p>• ফ্রি হাই-স্পিড হোস্টিং অন্তর্ভুক্ত</p>
+          <p>• {copy.order.delivery}</p>
+          <p>• {copy.order.payment}</p>
+          <p>• {copy.order.hosting}</p>
         </div>
       </div>
     </div>
@@ -216,8 +228,10 @@ function OrderContent() {
 }
 
 export default function OrderPage() {
+  const { locale } = useLanguage();
+  const copy = MESSAGES[locale];
   return (
-    <Suspense fallback={<div className="max-w-5xl mx-auto px-4 py-20 text-gray-400">লোড হচ্ছে...</div>}>
+    <Suspense fallback={<div className="max-w-5xl mx-auto px-4 py-20 text-gray-400">{copy.order.loading}</div>}>
       <OrderContent />
     </Suspense>
   );

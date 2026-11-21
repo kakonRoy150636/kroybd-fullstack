@@ -17,7 +17,7 @@ const ThemeContext = createContext<ThemeCtx>({
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeMode>("emerald");
+  const [theme, setThemeState] = useState<ThemeMode>("coral-blue");
 
   useEffect(() => {
     try {

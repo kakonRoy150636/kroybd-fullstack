@@ -5,14 +5,19 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Search, ArrowRight, Check, ChevronDown, Clock, Smartphone, Gauge, MessageCircle, CheckCircle2, AlertCircle, ShoppingBag } from "lucide-react";
-import { TIER_META, Tier, TemplateItem, Category } from "@/data/templates";
-import { FAQ_ITEMS } from "@/data/faq";
-import { SITE_CONFIG } from "@/data/config";
+import { getCategoryLabel, getLocalizedTemplate, getTierMeta, Tier, TemplateItem, Category } from "@/data/templates";
+import { getFaqItems } from "@/data/faq";
 import { TemplateCard } from "@/components/TemplateCard";
 import { QuickViewModal } from "@/components/QuickViewModal";
+import { MESSAGES } from "@/data/i18n";
+import { useLanguage } from "@/components/LanguageProvider";
 
 export default function HomeClient({ featuredItems }: { featuredItems: TemplateItem[] }) {
   const router = useRouter();
+  const { locale } = useLanguage();
+  const copy = MESSAGES[locale];
+  const tierMeta = getTierMeta(locale);
+  const faqItems = getFaqItems(locale);
   const [heroSearch, setHeroSearch] = useState("");
   const [activeCat, setActiveCat] = useState<"All" | Category>("All");
   const [quickItem, setQuickItem] = useState<TemplateItem | null>(null);
@@ -23,12 +28,13 @@ export default function HomeClient({ featuredItems }: { featuredItems: TemplateI
   const [formState, setFormState] = useState({
     name: "",
     phone: "",
-    type: "Business Landing Page",
-    budget: "৳১,৯৯০ - ৳৩,৫০০",
+    type: "business",
+    budget: "popular",
     details: "",
   });
 
-  const filtered = activeCat === "All" ? featuredItems : featuredItems.filter((t) => t.category === activeCat);
+  const filtered = (activeCat === "All" ? featuredItems : featuredItems.filter((t) => t.category === activeCat))
+    .map((item) => getLocalizedTemplate(item, locale));
 
   const handleHeroSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,18 +51,19 @@ export default function HomeClient({ featuredItems }: { featuredItems: TemplateI
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           templateSlug: "",
-          templateTitle: "কাস্টম ডিজাইন",
+          templateTitle: copy.order.customDesign,
           customerName: formState.name,
           whatsappNumber: formState.phone,
-          domainOption: "কাস্টম ডিজাইন",
-          notes: `ধরন: ${formState.type} | বাজেট: ${formState.budget} | বিস্তারিত: ${formState.details}`,
+          domainOption: copy.order.customDesign,
+          notes: `Type: ${formState.type} | Budget: ${formState.budget} | Details: ${formState.details}`,
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "অর্ডার তৈরি করা যায়নি");
+      if (!res.ok) throw new Error(copy.order.createOrderError);
       setOrderResult({ orderCode: data.order.orderCode, whatsappUrl: data.whatsappUrl });
     } catch (err) {
-      setOrderError(err instanceof Error ? err.message : "কোনো সমস্যা হয়েছে");
+      console.error("[home custom order] submission failed:", err);
+      setOrderError(err instanceof Error && err.message === copy.order.createOrderError ? err.message : copy.order.genericError);
     } finally {
       setOrderSubmitting(false);
     }
@@ -68,8 +75,8 @@ export default function HomeClient({ featuredItems }: { featuredItems: TemplateI
     setFormState({
       name: "",
       phone: "",
-      type: "Business Landing Page",
-      budget: "৳১,৯৯০ - ৳৩,৫০০",
+      type: "business",
+      budget: "popular",
       details: "",
     });
   };
@@ -96,7 +103,7 @@ export default function HomeClient({ featuredItems }: { featuredItems: TemplateI
           style={{ color: "var(--accent)" }}
         >
           <span className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: "var(--accent)" }} />
-          <span>২৪ ঘণ্টায় এক্সপ্রেস ডেলিভারি • ১০০% মোবাইল রেডি</span>
+          <span>{copy.home.deliveryBadge}</span>
         </motion.div>
 
         <motion.h1
@@ -105,7 +112,15 @@ export default function HomeClient({ featuredItems }: { featuredItems: TemplateI
           transition={{ duration: 0.7, delay: 0.08 }}
           className="text-4xl sm:text-7xl font-bold tracking-tight text-white max-w-4xl mx-auto leading-[1.15] text-balance"
         >
-          মাত্র <span style={{ color: "var(--accent)" }}>২৪ ঘণ্টায়</span> আপনার ব্যবসার প্রফেশনাল ওয়েবসাইট
+          {locale === "bn" ? (
+            <>
+              <span style={{ color: "var(--accent)" }}>{copy.home.heroTitleAccent}</span> {copy.home.heroTitleStart}
+            </>
+          ) : (
+            <>
+              {copy.home.heroTitleStart} <span style={{ color: "var(--accent)" }}>{copy.home.heroTitleAccent}</span>
+            </>
+          )}
         </motion.h1>
 
         <motion.p
@@ -114,7 +129,7 @@ export default function HomeClient({ featuredItems }: { featuredItems: TemplateI
           transition={{ duration: 0.7, delay: 0.16 }}
           className="text-gray-400 text-base sm:text-lg max-w-2xl mx-auto mt-6 leading-relaxed"
         >
-          রেডিমেড প্রিমিয়াম টেমপ্লেট বাছাই করুন অথবা কাস্টম ডিজাইন অর্ডার করুন—কোনো ঝামেলা ছাড়াই আল্ট্রা-ফাস্ট ওয়েবসাইট পান।
+          {copy.home.heroDescription}
         </motion.p>
 
         <motion.div
@@ -127,14 +142,14 @@ export default function HomeClient({ featuredItems }: { featuredItems: TemplateI
             href="/templates"
             className="btn-primary"
           >
-            <span>টেমপ্লেট দেখুন</span>
+            <span>{copy.home.browseTemplates}</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
           <Link
             href="/order"
             className="btn-ghost"
           >
-            <span>কাস্টম অর্ডার করুন</span>
+            <span>{copy.home.customOrderButton}</span>
           </Link>
         </motion.div>
 
@@ -151,7 +166,7 @@ export default function HomeClient({ featuredItems }: { featuredItems: TemplateI
               type="text"
               value={heroSearch}
               onChange={(e) => setHeroSearch(e.target.value)}
-              placeholder="টেমপ্লেট খুঁজুন (যেমন: Portfolio, Wedding, Business)..."
+              placeholder={copy.home.searchPlaceholder}
               className="w-full bg-transparent text-sm text-white placeholder:text-gray-500 focus:outline-none py-2.5"
             />
             <button
@@ -159,14 +174,19 @@ export default function HomeClient({ featuredItems }: { featuredItems: TemplateI
               className="px-4 py-2 rounded-xl text-xs font-semibold shrink-0"
               style={{ backgroundColor: "var(--accent)", color: "var(--accent-text)" }}
             >
-              খুঁজুন
+              {copy.home.search}
             </button>
           </form>
           <div className="flex flex-wrap justify-center gap-3 mt-4 text-xs text-gray-500">
-            <span className="font-medium text-gray-300">জনপ্রিয়:</span>
-            {["Portfolio", "Business", "Wedding", "E-commerce"].map((tag) => (
+            <span className="font-medium text-gray-300">{copy.home.popular}</span>
+            {[
+              { tag: "Portfolio", label: copy.home.portfolio },
+              { tag: "Business", label: copy.home.business },
+              { tag: "Wedding", label: copy.home.wedding },
+              { tag: "E-commerce", label: copy.home.ecommerce },
+            ].map(({ tag, label }) => (
               <Link key={tag} href={`/templates?category=${tag}`} className="underline underline-offset-4 hover:text-white transition-colors">
-                {tag}
+                {label}
               </Link>
             ))}
           </div>
@@ -178,13 +198,13 @@ export default function HomeClient({ featuredItems }: { featuredItems: TemplateI
         <div className="animate-marquee gap-8 text-xs tracking-widest uppercase text-gray-400">
           {[...Array(2)].map((_, idx) => (
             <div key={idx} className="flex items-center gap-8 pr-8">
-              <span>পোর্টফোলিও</span><span>•</span>
-              <span>বিজনেস ল্যান্ডিং পেজ</span><span>•</span>
-              <span>ওয়েডিং ইনভিটেশন</span><span>•</span>
-              <span>ই-কমার্স এক্সপ্রেস</span><span>•</span>
-              <span>২৪ ঘণ্টায় ডেলিভারি</span><span>•</span>
-              <span>৯৯+ স্পিড স্কোর</span><span>•</span>
-              <span>হোয়াটসঅ্যাপ সাপোর্ট</span><span>•</span>
+              <span>{copy.home.marqueePortfolio}</span><span>•</span>
+              <span>{copy.home.marqueeBusiness}</span><span>•</span>
+              <span>{copy.home.marqueeWedding}</span><span>•</span>
+              <span>{copy.home.marqueeEcommerce}</span><span>•</span>
+              <span>{copy.home.marqueeDelivery}</span><span>•</span>
+              <span>{copy.home.marqueeSpeed}</span><span>•</span>
+              <span>{copy.home.marqueeSupport}</span><span>•</span>
             </div>
           ))}
         </div>
@@ -195,9 +215,9 @@ export default function HomeClient({ featuredItems }: { featuredItems: TemplateI
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: "var(--accent)" }}>
-              Featured Templates
+              {copy.home.featuredEyebrow}
             </p>
-            <h2 className="text-3xl font-bold text-white mt-2 tracking-tight">জনপ্রিয় টেমপ্লেটসমূহ</h2>
+            <h2 className="text-3xl font-bold text-white mt-2 tracking-tight">{copy.home.featuredTitle}</h2>
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -212,7 +232,7 @@ export default function HomeClient({ featuredItems }: { featuredItems: TemplateI
                     : { borderColor: "var(--border)", color: "#d1d5db" }
                 }
               >
-                {cat === "All" ? "সব" : cat}
+                {getCategoryLabel(cat, locale)}
               </button>
             ))}
           </div>
@@ -229,7 +249,7 @@ export default function HomeClient({ featuredItems }: { featuredItems: TemplateI
             href="/templates"
             className="inline-flex items-center gap-2 px-6 py-3 rounded-xl glass-panel text-sm font-medium text-white hover:bg-white/10 transition-colors"
           >
-            <span>সব টেমপ্লেট দেখুন</span>
+            <span>{copy.home.allTemplates}</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
@@ -239,20 +259,20 @@ export default function HomeClient({ featuredItems }: { featuredItems: TemplateI
       <section id="pricing" className="max-w-7xl mx-auto px-4 py-24">
         <div className="text-center mb-16">
           <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: "var(--accent)" }}>
-            Pricing Plans
+            {copy.home.pricingEyebrow}
           </p>
-          <h2 className="text-3xl font-bold text-white mt-2 tracking-tight">আপনার বাজেট অনুযায়ী সেরা প্যাকেজ</h2>
+          <h2 className="text-3xl font-bold text-white mt-2 tracking-tight">{copy.home.pricingTitle}</h2>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-7 items-stretch">
           {(["regular", "standard", "premium"] as Tier[]).map((tier) => {
-            const meta = TIER_META[tier];
+            const meta = tierMeta[tier];
             const isPopular = tier === "standard";
             return (
               <div
                 key={tier}
                 className={`rounded-3xl p-8 flex flex-col justify-between transition-all duration-300 border ${isPopular
-                  ? `bg-gradient-to-b from-white/5 via-transparent to-transparent border-1.5 border-white/20 shadow-[0_0_40px_rgba(16,185,129,0.12)]`
+                  ? `bg-gradient-to-b from-white/5 via-transparent to-transparent border-1.5 border-white/20 shadow-[0_0_40px_rgba(255,97,72,0.12)]`
                   : `bg-white/4 border border-white/10`}`}
               >
                 <div>
@@ -263,7 +283,7 @@ export default function HomeClient({ featuredItems }: { featuredItems: TemplateI
                     </span>
                   </div>
                   <p className="text-4xl font-extrabold text-white mt-1">
-                    {meta.priceFrom} <span className="text-sm font-normal text-gray-400">থেকে শুরু</span>
+                    {meta.priceFrom} <span className="text-sm font-normal text-gray-400">{copy.home.startingAt}</span>
                   </p>
                   <p className="text-sm text-gray-300 mt-3">{meta.subtitle}</p>
                   <ul className="space-y-3 mt-8 text-sm text-gray-200">
@@ -282,7 +302,7 @@ export default function HomeClient({ featuredItems }: { featuredItems: TemplateI
                     ? "bg-white text-black"
                     : "bg-white/5 text-white hover:bg-white/10 border border-white/10"}`}
                 >
-                  {meta.label} টেমপ্লেট দেখুন
+                  {copy.home.viewTierTemplates.replace("{tier}", meta.label)}
                 </Link>
               </div>
             );
@@ -294,41 +314,41 @@ export default function HomeClient({ featuredItems }: { featuredItems: TemplateI
       <section className="max-w-7xl mx-auto px-4 py-24">
         <div className="text-center mb-16">
           <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: "var(--accent)" }}>
-            Why KROYBD
+            {copy.home.whyEyebrow}
           </p>
-          <h2 className="text-3xl font-bold text-white mt-2 tracking-tight">কেন ক্রয় বিডি বেছে নেবেন?</h2>
+          <h2 className="text-3xl font-bold text-white mt-2 tracking-tight">{copy.home.whyTitle}</h2>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           <div className="md:col-span-2 glass-panel rounded-3xl p-8 flex flex-col justify-between hover-lift">
             <div>
               <Clock className="w-8 h-8 mb-5" style={{ color: "var(--accent)" }} />
-              <h3 className="text-xl font-bold text-white">২৪ ঘণ্টায় এক্সপ্রেস ডেলিভারি</h3>
+              <h3 className="text-xl font-bold text-white">{copy.home.expressTitle}</h3>
               <p className="text-sm text-gray-400 mt-2 leading-relaxed">
-                অর্ডার কনফার্ম করার মাত্র ২৪ ঘণ্টার মধ্যে আপনার টেক্সট, ছবি ও ডোমেইন সেটআপ করে সম্পূর্ণ লাইভ ওয়েবসাইট বুঝে নিন।
+                {copy.home.expressDescription}
               </p>
             </div>
           </div>
           <div className="glass-panel rounded-3xl p-8 hover-lift">
             <div>
               <Smartphone className="w-8 h-8 mb-5" style={{ color: "var(--accent-2)" }} />
-              <h3 className="text-xl font-bold text-white">১০০% মোবাইল ফার্স্ট</h3>
-              <p className="text-sm text-gray-400 mt-2">মোবাইল, ট্যাবলেট ও ডেস্কটপ—সব স্ক্রিনে নিখুঁত ভিউ।</p>
+              <h3 className="text-xl font-bold text-white">{copy.home.mobileTitle}</h3>
+              <p className="text-sm text-gray-400 mt-2">{copy.home.mobileDescription}</p>
             </div>
           </div>
           <div className="glass-panel rounded-3xl p-8 hover-lift">
             <div>
               <Gauge className="w-8 h-8 mb-5" style={{ color: "var(--accent)" }} />
-              <h3 className="text-xl font-bold text-white">৯৯/১০০ স্পিড স্কোর</h3>
-              <p className="text-sm text-gray-400 mt-2">ভারী কোড ছাড়াই ১ সেকেন্ডের কম সময়ে পেজ লোড হয়।</p>
+              <h3 className="text-xl font-bold text-white">{copy.home.speedTitle}</h3>
+              <p className="text-sm text-gray-400 mt-2">{copy.home.speedDescription}</p>
             </div>
           </div>
           <div className="md:col-span-2 glass-panel rounded-3xl p-8 flex flex-col justify-between hover-lift">
             <div>
               <MessageCircle className="w-8 h-8 mb-5" style={{ color: "var(--accent-2)" }} />
-              <h3 className="text-xl font-bold text-white">সরাসরি হোয়াটসঅ্যাপ সাপোর্ট ও বিকাশ/নগদ পেমেন্ট</h3>
+              <h3 className="text-xl font-bold text-white">{copy.home.supportTitle}</h3>
               <p className="text-sm text-gray-400 mt-2 leading-relaxed">
-                যেকোনো প্রয়োজনে সরাসরি কথা বলুন। {SITE_CONFIG.responseTime}—সহজ লোকাল পেমেন্ট সুবিধা।
+                {copy.home.supportDescription.replace("{responseTime}", copy.home.responseTime)}
               </p>
             </div>
           </div>
@@ -339,16 +359,16 @@ export default function HomeClient({ featuredItems }: { featuredItems: TemplateI
       <section id="how-it-works" className="max-w-7xl mx-auto px-4 py-24">
         <div className="text-center mb-16">
           <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: "var(--accent)" }}>
-            How It Works
+            {copy.home.howEyebrow}
           </p>
-          <h2 className="text-3xl font-bold text-white mt-2 tracking-tight">মাত্র ৩টি সহজ ধাপে আপনার ওয়েবসাইট</h2>
+          <h2 className="text-3xl font-bold text-white mt-2 tracking-tight">{copy.home.howTitle}</h2>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-7">
           {[
-            { num: "০১", title: "টেমপ্লেট বাছাই করুন", desc: "লাইভ ডেমো দেখে আপনার পছন্দের ডিজাইন সিলেক্ট করুন।" },
-            { num: "০২", title: "কন্টেন্ট ও ছবি দিন", desc: "আপনার ব্যবসার তথ্য, লোগো ও ছবি ফর্ম বা হোয়াটসঅ্যাপে পাঠান।" },
-            { num: "০৩", title: "২৪ ঘণ্টায় লাইভ", desc: "আমরা কাস্টমাইজ করে আপনার লাইভ ওয়েবসাইট ডেলিভারি দেব।" },
+            { num: locale === "bn" ? "০১" : "01", title: copy.home.stepOneTitle, desc: copy.home.stepOneDescription },
+            { num: locale === "bn" ? "০২" : "02", title: copy.home.stepTwoTitle, desc: copy.home.stepTwoDescription },
+            { num: locale === "bn" ? "০৩" : "03", title: copy.home.stepThreeTitle, desc: copy.home.stepThreeDescription },
           ].map((s) => (
             <div key={s.num} className="glass-panel rounded-3xl p-8 relative group hover-lift">
               <span
@@ -368,7 +388,7 @@ export default function HomeClient({ featuredItems }: { featuredItems: TemplateI
       <section id="faq" className="max-w-7xl mx-auto px-4 py-24 grid grid-cols-1 lg:grid-cols-12 gap-12">
         <div className="lg:col-span-6">
           <div className="space-y-3">
-            {FAQ_ITEMS.map((item, i) => {
+            {faqItems.map((item, i) => {
               const isOpen = openFaq === i;
               return (
                 <div key={item.q} className="glass-panel rounded-2xl overflow-hidden hover-lift border">
@@ -393,19 +413,19 @@ export default function HomeClient({ featuredItems }: { featuredItems: TemplateI
         <div id="order-form" className="lg:col-span-6">
           <div className="glass-panel rounded-3xl p-8">
             <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: "var(--accent)" }}>
-              Custom Request
+              {copy.home.customRequestEyebrow}
             </p>
-            <h3 className="text-2xl font-bold text-white mt-2">কাস্টম রিকোয়েস্ট পাঠান</h3>
-            <p className="text-xs text-gray-400 mt-1 mb-7">{SITE_CONFIG.responseTime}</p>
+            <h3 className="text-2xl font-bold text-white mt-2">{copy.home.customRequestTitle}</h3>
+            <p className="text-xs text-gray-400 mt-1 mb-7">{copy.home.responseTime}</p>
 
             {orderResult ? (
               <div className="space-y-4 text-center p-6 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
                 <div className="flex items-center justify-center gap-2 mb-3">
                   <CheckCircle2 className="w-9 h-9 text-emerald-400" />
-                  <span className="text-xl font-bold text-white">অর্ডার রেকর্ড হয়েছে!</span>
+                  <span className="text-xl font-bold text-white">{copy.home.orderRecorded}</span>
                 </div>
                 <p className="text-gray-300 mb-4">
-                  অর্ডার কোড <span className="font-mono font-bold text-white">#{orderResult.orderCode}</span>। আমরা শীঘ্রই হোয়াটসঅ্যাপে যোগাযোগ করব।
+                  {copy.home.orderRecordedDescription.replace("{orderCode}", `#${orderResult.orderCode}`)}
                 </p>
                 <a
                   href={orderResult.whatsappUrl}
@@ -414,10 +434,10 @@ export default function HomeClient({ featuredItems }: { featuredItems: TemplateI
                   className="btn-primary inline-block w-auto"
                 >
                   <ShoppingBag className="w-4 h-4" />
-                  <span>WhatsApp-এ পাঠান →</span>
+                  <span>{copy.home.sendOnWhatsApp}</span>
                 </a>
                 <button onClick={handleOrderReset} className="mt-4 inline-block text-sm text-gray-400 hover:text-white underline transition-colors">
-                  নতুন রিকোয়েস্ট পাঠান
+                  {copy.home.newRequest}
                 </button>
               </div>
             ) : (
@@ -425,14 +445,14 @@ export default function HomeClient({ featuredItems }: { featuredItems: TemplateI
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <input
                     required
-                    placeholder="আপনার নাম"
+                    placeholder={copy.home.namePlaceholder}
                     value={formState.name}
                     onChange={(e) => setFormState({ ...formState, name: e.target.value })}
                     className="glass-input w-full rounded-xl px-4 py-3 text-sm focus:border-white/40 transition-colors"
                   />
                   <input
                     required
-                    placeholder="WhatsApp / ফোন নম্বর"
+                    placeholder={copy.home.phonePlaceholder}
                     value={formState.phone}
                     onChange={(e) => setFormState({ ...formState, phone: e.target.value })}
                     className="glass-input w-full rounded-xl px-4 py-3 text-sm focus:border-white/40 transition-colors"
@@ -444,25 +464,25 @@ export default function HomeClient({ featuredItems }: { featuredItems: TemplateI
                     onChange={(e) => setFormState({ ...formState, type: e.target.value })}
                     className="glass-input w-full rounded-xl px-4 py-3 text-sm focus:border-white/40 transition-colors"
                   >
-                    <option>Business Landing Page</option>
-                    <option>Portfolio Website</option>
-                    <option>Wedding Invitation</option>
-                    <option>E-commerce Express</option>
+                    <option value="business">{copy.home.businessLanding}</option>
+                    <option value="portfolio">{copy.home.portfolioWebsite}</option>
+                    <option value="wedding">{copy.home.weddingInvitation}</option>
+                    <option value="ecommerce">{copy.home.ecommerceExpress}</option>
                   </select>
                   <select
                     value={formState.budget}
                     onChange={(e) => setFormState({ ...formState, budget: e.target.value })}
                     className="glass-input w-full rounded-xl px-4 py-3 text-sm focus:border-white/40 transition-colors"
                   >
-                    <option>৳৭৯০ - ৳১,৫০০</option>
-                    <option>৳১,৯৯০ - ৳৩,৫০০</option>
-                    <option>৳৩,৫০০+</option>
+                    <option value="starter">{copy.home.budgetStarter}</option>
+                    <option value="popular">{copy.home.budgetPopular}</option>
+                    <option value="premium">{copy.home.budgetPremium}</option>
                   </select>
                 </div>
                 <textarea
                   required
                   rows={3}
-                  placeholder="আপনার ওয়েবসাইট সম্পর্কে বিস্তারিত লিখুন..."
+                  placeholder={copy.home.detailsPlaceholder}
                   value={formState.details}
                   onChange={(e) => setFormState({ ...formState, details: e.target.value })}
                   className="glass-input w-full rounded-xl px-4 py-3 text-sm focus:border-white/40 transition-colors"
@@ -479,7 +499,7 @@ export default function HomeClient({ featuredItems }: { featuredItems: TemplateI
                   className="w-full py-3.5 rounded-xl font-bold text-sm disabled:opacity-60 transition-all"
                   style={{ backgroundColor: "var(--accent)", color: "var(--accent-text)" }}
                 >
-                  {orderSubmitting ? "সাবমিট হচ্ছে..." : "অর্ডার সাবমিট করুন →"}
+                  {orderSubmitting ? copy.home.submitting : copy.home.submit}
                 </button>
               </form>
             )}

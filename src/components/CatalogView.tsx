@@ -4,12 +4,16 @@ import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Search } from "lucide-react";
-import { Tier, Category, TemplateItem } from "@/data/templates";
+import { getCategoryLabel, getLocalizedTemplate, getTierMeta, Tier, Category, TemplateItem } from "@/data/templates";
 import { TemplateCard } from "@/components/TemplateCard";
 import { QuickViewModal } from "@/components/QuickViewModal";
+import { useLanguage } from "@/components/LanguageProvider";
+import { MESSAGES } from "@/data/i18n";
 
 export default function CatalogView({ initialItems }: { initialItems: TemplateItem[] }) {
   const params = useSearchParams();
+  const { locale } = useLanguage();
+  const copy = MESSAGES[locale];
   const [query, setQuery] = useState(params.get("q") || "");
   const [tier, setTier] = useState<"all" | Tier>((params.get("tier") as Tier) || "all");
   const [cat, setCat] = useState<"All" | Category>((params.get("category") as Category) || "All");
@@ -20,17 +24,18 @@ export default function CatalogView({ initialItems }: { initialItems: TemplateIt
       const okTier = tier === "all" || t.tier === tier;
       const okCat = cat === "All" || t.category === cat;
       const q = query.trim().toLowerCase();
-      const okQ = !q || t.title.toLowerCase().includes(q) || t.category.toLowerCase().includes(q) || t.description.toLowerCase().includes(q);
+      const localized = getLocalizedTemplate(t, locale);
+      const okQ = !q || localized.title.toLowerCase().includes(q) || t.category.toLowerCase().includes(q) || localized.description.toLowerCase().includes(q);
       return okTier && okCat && okQ;
     });
-  }, [initialItems, query, tier, cat]);
+  }, [initialItems, query, tier, cat, locale]);
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-10">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-white">টেমপ্লেট ক্যাটালগ</h1>
-          <p className="text-sm text-gray-400 mt-1">আপনার প্রজেক্টের জন্য সেরা ডিজাইন বাছাই করুন ({items.length}টি পাওয়া গেছে)</p>
+          <h1 className="text-3xl sm:text-4xl font-bold text-white">{copy.catalog.title}</h1>
+          <p className="text-sm text-gray-400 mt-1">{copy.catalog.subtitle.replace("{count}", String(items.length))}</p>
         </div>
 
         <div className="glass-panel rounded-xl px-3.5 py-2 flex items-center gap-2 w-full md:w-80">
@@ -38,7 +43,7 @@ export default function CatalogView({ initialItems }: { initialItems: TemplateIt
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="নাম বা ক্যাটাগরি খুঁজুন..."
+            placeholder={copy.catalog.searchPlaceholder}
             className="w-full bg-transparent text-sm text-white placeholder:text-gray-400 focus:outline-none"
           />
         </div>
@@ -57,7 +62,7 @@ export default function CatalogView({ initialItems }: { initialItems: TemplateIt
                   : { borderColor: "var(--border)", color: "#d1d5db" }
               }
             >
-              {t === "all" ? "সব টিয়ার" : t === "regular" ? "রেগুলার" : t === "standard" ? "স্ট্যান্ডার্ড" : "প্রিমিয়াম"}
+              {t === "all" ? copy.catalog.allTiers : getTierMeta(locale)[t].label}
             </button>
           ))}
         </div>
@@ -71,7 +76,7 @@ export default function CatalogView({ initialItems }: { initialItems: TemplateIt
                 cat === c ? "bg-white text-black border-white font-semibold" : "border-white/15 text-gray-300"
               }`}
             >
-              {c === "All" ? "সব ক্যাটাগরি" : c}
+              {c === "All" ? copy.catalog.allCategories : getCategoryLabel(c, locale)}
             </button>
           ))}
         </div>
@@ -85,14 +90,14 @@ export default function CatalogView({ initialItems }: { initialItems: TemplateIt
         </div>
       ) : (
         <div className="glass-panel rounded-3xl p-12 text-center">
-          <p className="text-lg font-semibold text-white">কোনো টেমপ্লেট পাওয়া যায়নি</p>
-          <p className="text-sm text-gray-400 mt-1">আপনার পছন্দমতো কাস্টম ডিজাইন তৈরি করতে অর্ডার করুন।</p>
+          <p className="text-lg font-semibold text-white">{copy.catalog.notFound}</p>
+          <p className="text-sm text-gray-400 mt-1">{copy.catalog.emptyDescription}</p>
           <Link
             href="/order"
             className="inline-block mt-5 px-5 py-2.5 rounded-xl text-sm font-semibold"
             style={{ backgroundColor: "var(--accent)", color: "var(--accent-text)" }}
           >
-            কাস্টম অর্ডার করুন
+            {copy.catalog.customOrder}
           </Link>
         </div>
       )}

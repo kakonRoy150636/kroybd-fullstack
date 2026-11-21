@@ -2,11 +2,15 @@
 
 import { MessageCircle } from "lucide-react";
 import { buildWhatsAppUrl } from "@/data/config";
+import { useLanguage } from "@/components/LanguageProvider";
+import { MESSAGES } from "@/data/i18n";
 
 export function FloatingWhatsApp() {
+  const { locale } = useLanguage();
+  const copy = MESSAGES[locale];
   return (
     <a
-      href={buildWhatsAppUrl("হ্যালো ক্রয় বিডি, আমার ওয়েবসাইট নিয়ে কথা বলতে চাই।")}
+      href={buildWhatsAppUrl(copy.nav.whatsappMessage)}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="WhatsApp Chat"

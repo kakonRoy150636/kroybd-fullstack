@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { X, Monitor, Smartphone, Check, ExternalLink, ShoppingBag } from "lucide-react";
-import { TemplateItem, TIER_META } from "@/data/templates";
+import { formatPrice, getCategoryLabel, getLocalizedTemplate, getTierMeta, TemplateItem } from "@/data/templates";
+import { useLanguage } from "@/components/LanguageProvider";
+import { MESSAGES } from "@/data/i18n";
 
 interface Props {
   item: TemplateItem | null;
@@ -12,6 +14,8 @@ interface Props {
 
 export function QuickViewModal({ item, onClose }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const { locale } = useLanguage();
+  const copy = MESSAGES[locale];
 
   useEffect(() => {
     if (!item) return;
@@ -37,6 +41,7 @@ export function QuickViewModal({ item, onClose }: Props) {
 
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   if (!item) return null;
+  const localizedItem = getLocalizedTemplate(item, locale);
 
   return (
     <div
@@ -44,7 +49,7 @@ export function QuickViewModal({ item, onClose }: Props) {
       className="fixed inset-0 z-[80] bg-black/80 backdrop-blur-xl flex items-center justify-center p-4 sm:p-6"
       role="dialog"
       aria-modal="true"
-      aria-label={`লাইভ প্রিভিউ - ${item.title}`}
+      aria-label={`${locale === "en" ? "Live Preview" : "লাইভ প্রিভিউ"} - ${localizedItem.title}`}
     >
       <div
         className="max-w-6xl w-full glass-panel rounded-[2rem] overflow-hidden grid grid-cols-1 lg:grid-cols-12 shadow-2xl border border-white/15"
@@ -54,7 +59,7 @@ export function QuickViewModal({ item, onClose }: Props) {
         <div className="lg:col-span-7 bg-black/40 p-5 lg:p-0 flex flex-col border-b lg:border-b-0 lg:border-r border-white/10">
           <div className="flex items-center justify-between mb-3 px-5 lg:px-0">
             <span className="text-[10px] font-semibold uppercase tracking-tighter text-gray-400">
-              লাইভ প্রিভিউ
+              {locale === "en" ? "Live Preview" : "লাইভ প্রিভিউ"}
             </span>
             <div className="flex items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/10">
               <button
@@ -77,7 +82,7 @@ export function QuickViewModal({ item, onClose }: Props) {
           <div className="flex-1 flex items-center justify-center min-h-[320px] max-h-[520px] overflow-hidden rounded-2xl bg-black/30 border border-white/10 relative">
             <img
               src={item.thumbnail}
-              alt={item.title}
+              alt={localizedItem.title}
               className={`w-full h-full object-cover transition-transform duration-700 ${device === "mobile" ? "max-w-[260px] max-h-[520px] rounded-xl" : ""}`}
               width={800}
               height={500}
@@ -97,22 +102,22 @@ export function QuickViewModal({ item, onClose }: Props) {
               className="text-[10px] font-bold uppercase tracking-tighter px-3 py-1.5 rounded-full"
               style={{ backgroundColor: "rgba(255,255,255,0.08)", color: "var(--accent)", border: "1px solid rgba(255,255,255,0.12)" }}
             >
-              {TIER_META[item.tier].label} টিয়ার
+              {getTierMeta(locale)[item.tier].label}{locale === "en" ? " tier" : " টিয়ার"}
             </span>
-            <button onClick={onClose} className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/10 transition-colors" aria-label="বंद করুন">
+            <button onClick={onClose} className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/10 transition-colors" aria-label={locale === "en" ? "Close" : "বন্ধ করুন"}>
               <X className="w-5 h-5" />
             </button>
           </div>
 
-          <h3 className="text-3xl font-bold text-white mt-5 tracking-tight">{item.title}</h3>
+          <h3 className="text-3xl font-bold text-white mt-5 tracking-tight">{localizedItem.title}</h3>
           <p className="text-3xl font-extrabold mt-3" style={{ color: "var(--accent)" }}>
-            ৳{item.priceBdt.toLocaleString("bn-BD")}
+            {formatPrice(item.priceBdt, locale)}
           </p>
-          <p className="text-sm text-gray-400 mt-5 leading-relaxed">{item.description}</p>
-          <p className="text-xs text-gray-500 mt-2 uppercase tracking-wider">{item.category}</p>
+          <p className="text-sm text-gray-400 mt-5 leading-relaxed">{localizedItem.description}</p>
+          <p className="text-xs text-gray-500 mt-2 uppercase tracking-wider">{getCategoryLabel(item.category, locale)}</p>
 
           <ul className="space-y-2.5 mt-7">
-            {item.features.map((f) => (
+            {localizedItem.features.map((f) => (
               <li key={f} className="flex items-center gap-3 text-sm text-gray-200">
                 <Check className="w-4 h-4 shrink-0" style={{ color: "var(--accent)" }} />
                 <span>{f}</span>
@@ -137,7 +142,7 @@ export function QuickViewModal({ item, onClose }: Props) {
               style={{ backgroundColor: "var(--accent)", color: "var(--accent-text)" }}
             >
               <ShoppingBag className="w-4 h-4" />
-              <span>অর্ডার করুন</span>
+              <span>{copy.order.orderNow}</span>
             </Link>
           </div>
         </div>

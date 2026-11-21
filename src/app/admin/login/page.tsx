@@ -3,9 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Shield, AlertCircle } from "lucide-react";
+import { MESSAGES } from "@/data/i18n";
+import { useLanguage } from "@/components/LanguageProvider";
 
 export default function AdminLoginPage() {
   const router = useRouter();
+  const { locale } = useLanguage();
+  const copy = MESSAGES[locale];
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -21,11 +25,14 @@ export default function AdminLoginPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "ইমেইল অথবা পাসওয়ার্ড ভুল");
+      if (!res.ok) {
+        setError(copy.login.invalidCredentials);
+        return;
+      }
       router.push("/admin");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "লগইন ব্যর্থ হলো");
+      console.error("[admin login] request failed:", err);
+      setError(copy.login.failed);
     } finally {
       setSubmitting(false);
     }
@@ -36,7 +43,7 @@ export default function AdminLoginPage() {
       <div className="glass-panel rounded-3xl p-8 w-full max-w-md shadow-2xl border border-white/15">
         <div className="flex items-center gap-3 mb-6">
           <Shield className="w-7 h-7" style={{ color: "var(--accent)" }} />
-          <h1 className="text-2xl font-bold text-white">KROYBD অ্যাডমিন লগইন</h1>
+          <h1 className="text-2xl font-bold text-white">{copy.login.title}</h1>
         </div>
 
         {error && (
@@ -48,7 +55,7 @@ export default function AdminLoginPage() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs text-gray-400 mb-1.5">ইমেইল ঠিকানা</label>
+            <label className="block text-xs text-gray-400 mb-1.5">{copy.login.email}</label>
             <input
               type="email"
               required
@@ -60,7 +67,7 @@ export default function AdminLoginPage() {
             />
           </div>
           <div>
-            <label className="block text-xs text-gray-400 mb-1.5">পাসওয়ার্ড</label>
+            <label className="block text-xs text-gray-400 mb-1.5">{copy.login.password}</label>
             <input
               type="password"
               required
@@ -77,12 +84,12 @@ export default function AdminLoginPage() {
             className="w-full py-3.5 rounded-xl font-bold text-sm disabled:opacity-60 transition"
             style={{ backgroundColor: "var(--accent)", color: "var(--accent-text)" }}
           >
-            {submitting ? "লগইন হচ্ছে..." : "লগইন করুন"}
+            {submitting ? copy.login.submitting : copy.login.submit}
           </button>
         </form>
 
         <p className="mt-6 text-xs text-gray-500 text-center">
-          ডিফল্ট লগইন .env ফাইলের ADMIN_EMAIL / ADMIN_PASSWORD থেকে নেওয়া হয়।
+          {copy.login.hint}
         </p>
       </div>
     </div>

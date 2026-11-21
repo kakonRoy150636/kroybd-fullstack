@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 import Lenis from "lenis";
 
 export function SmoothScroll({ children }: { children: React.ReactNode }) {
-  const [progress, setProgress] = useState(0);
+  const progressBarRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const lenis = new Lenis({
@@ -16,6 +16,7 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
       syncTouch: false,
       touchMultiplier: 2,
       infinite: false,
+      anchors: { offset: 80 },
     });
 
     let rafId = 0;
@@ -25,22 +26,22 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
     }
     rafId = requestAnimationFrame(raf);
 
-    const onScroll = () => {
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      setProgress(docHeight > 0 ? Math.round((window.scrollY / docHeight) * 100) : 0);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
+    const unsubscribe = lenis.on("scroll", (instance) => {
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${instance.progress})`;
+      }
+    });
 
     return () => {
       cancelAnimationFrame(rafId);
-      window.removeEventListener("scroll", onScroll);
+      unsubscribe();
       lenis.destroy();
     };
   }, []);
 
   return (
     <>
-      <div className="scroll-progress" style={{ width: `${progress}%` }} />
+      <div ref={progressBarRef} className="scroll-progress" aria-hidden="true" />
       {children}
     </>
   );

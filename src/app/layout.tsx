@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { Hind_Siliguri, Plus_Jakarta_Sans } from "next/font/google";
+import "lenis/dist/lenis.css";
 import "./globals.css";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { FloatingWhatsApp } from "@/components/FloatingWhatsApp";
+import { LanguageProvider } from "@/components/LanguageProvider";
+import { getServerLocale } from "@/lib/server-locale";
 
 const hindSiliguri = Hind_Siliguri({
   subsets: ["bengali", "latin"],
@@ -19,38 +22,52 @@ const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://kroybd.com"),
-  title: {
-    template: "%s | ক্রয় বিডি (KROYBD)",
-    default: "ক্রয় বিডি (KROYBD) | মাত্র ২৪ ঘণ্টায় প্রফেশনাল ল্যান্ডিং পেজ",
-  },
-  description: "রেডিমেড প্রিমিয়াম টেমপ্লেট ও কাস্টম ওয়েবসাইট মাত্র ২৪ ঘণ্টায় লাইভ।",
-  icons: { icon: "/brand/kroybd-icon.png" },
-  openGraph: {
-    siteName: "ক্রয় বিডি (KROYBD)",
-    locale: "bn_BD",
-    type: "website",
-    images: [{ url: "/brand/kroybd-logo.png", width: 1200, height: 630, alt: "KROYBD" }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    images: ["/brand/kroybd-logo.png"],
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = getServerLocale();
+  const isBangla = locale === "bn";
+  const brandName = isBangla ? "ক্রয় বিডি (KROYBD)" : "KROYBD";
+
+  return {
+    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://kroybd.com"),
+    title: {
+      template: `%s | ${brandName}`,
+      default: isBangla
+        ? "ক্রয় বিডি (KROYBD) | মাত্র ২৪ ঘণ্টায় প্রফেশনাল ল্যান্ডিং পেজ"
+        : "KROYBD | Professional Landing Pages in 24 Hours",
+    },
+    description: isBangla
+      ? "রেডিমেড প্রিমিয়াম টেমপ্লেট ও কাস্টম ওয়েবসাইট মাত্র ২৪ ঘণ্টায় লাইভ।"
+      : "Ready-made premium templates and custom websites, live in just 24 hours.",
+    icons: { icon: "/brand/kroy-studio-icon.png" },
+    openGraph: {
+      siteName: brandName,
+      locale: isBangla ? "bn_BD" : "en_US",
+      type: "website",
+      images: [{ url: "/brand/kroy-studio-logo.png", width: 813, height: 242, alt: "KROY — 24H Web Studio" }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      images: ["/brand/kroy-studio-logo.png"],
+    },
+  };
+}
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = getServerLocale();
+
   return (
-    <html lang="bn" data-theme="emerald" className={`${hindSiliguri.variable} ${jakarta.variable}`}>
-      <body className="font-sans antialiased selection:bg-emerald-500/30">
-        <ThemeProvider>
-          <SmoothScroll>
-            <Navbar />
-            <main className="pt-24">{children}</main>
-            <Footer />
-            <FloatingWhatsApp />
-          </SmoothScroll>
-        </ThemeProvider>
+    <html lang={locale} data-theme="coral-blue" className={`${hindSiliguri.variable} ${jakarta.variable}`}>
+      <body className="font-sans antialiased">
+        <LanguageProvider initialLocale={locale}>
+          <ThemeProvider>
+            <SmoothScroll>
+              <Navbar />
+              <main className="pt-24">{children}</main>
+              <Footer />
+              <FloatingWhatsApp />
+            </SmoothScroll>
+          </ThemeProvider>
+        </LanguageProvider>
       </body>
     </html>
   );
