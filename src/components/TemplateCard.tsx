@@ -11,45 +11,47 @@ interface Props {
 
 export function TemplateCard({ item, onQuickView }: Props) {
   return (
-    <div className="group glass-panel rounded-2xl overflow-hidden flex flex-col transition-all duration-300 hover:-translate-y-1 hover:border-white/25">
-      <div className="relative h-52 overflow-hidden bg-black/50 border-b border-white/10 aspect-[16/9]">
+    <div className="group premium-card hover-lift cursor-pointer">
+      <div className="relative h-56 overflow-hidden bg-black/40 border-b border-white/10 aspect-[16/9]">
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
         <img
           src={item.thumbnail}
           alt={item.title}
-          className="w-full h-full object-cover hover-scroll-img"
+          className="w-full h-full hover-tilt-img object-cover"
           width={400}
           height={250}
           loading="lazy"
+          decoding="async"
           onError={(e) => {
             (e.currentTarget as HTMLImageElement).src = "/brand/kroybd-logo.png";
           }}
         />
         <span
-          className="absolute top-3 left-3 text-[11px] font-semibold px-2.5 py-1 rounded-full backdrop-blur-md"
-          style={{ backgroundColor: "rgba(0,0,0,0.65)", color: "var(--accent)", border: "1px solid rgba(255,255,255,0.12)" }}
+          className="absolute top-3 left-3 text-[10px] font-bold px-2.5 py-1 rounded-full backdrop-blur-md uppercase tracking-tighter"
+          style={{ backgroundColor: "rgba(0,0,0,0.7)", color: "var(--accent)", border: "1px solid rgba(255,255,255,0.12)" }}
         >
           {TIER_META[item.tier].label}
         </span>
-        <span className="absolute top-3 right-3 text-[11px] px-2.5 py-1 rounded-full bg-black/65 text-gray-200 border border-white/10">
+        <span className="absolute top-3 right-3 text-[10px] px-2.5 py-1 rounded-full bg-black/65 text-gray-200 border border-white/10 backdrop-blur-sm">
           {item.category}
         </span>
       </div>
 
-      <div className="p-5 flex-1 flex flex-col">
-        <div className="flex items-start justify-between gap-2">
-          <Link href={`/templates/${item.slug}`} className="font-semibold text-white text-base hover:underline">
+      <div className="p-6 flex-1 flex flex-col">
+        <div className="flex items-start justify-between gap-2 mb-2">
+          <Link href={`/templates/${item.slug}`} className="font-semibold text-white text-base hover:underline transition-colors line-clamp-1">
             {item.title}
           </Link>
           <span className="font-bold text-sm shrink-0" style={{ color: "var(--accent)" }}>
             ৳{item.priceBdt.toLocaleString("bn-BD")}
           </span>
         </div>
-        <p className="text-gray-400 text-xs mt-2 leading-relaxed flex-1">{item.description}</p>
+        <p className="text-gray-400 text-xs mt-2 leading-relaxed line-clamp-2">{item.description}</p>
 
-        <div className="grid grid-cols-2 gap-2.5 mt-5">
+        <div className="grid grid-cols-2 gap-2.5 mt-auto pt-6">
           <button
             onClick={() => onQuickView(item)}
-            className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-medium border border-white/15 text-gray-200 hover:bg-white/10 transition"
+            className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-medium border border-white/15 text-gray-200 hover:bg-white/10 hover:text-white transition-all"
           >
             <Eye className="w-3.5 h-3.5" />
             <span>Quick View</span>
@@ -58,7 +60,7 @@ export function TemplateCard({ item, onQuickView }: Props) {
             href={item.demoUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold transition hover:opacity-90"
+            className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-semibold transition-all hover:opacity-90"
             style={{ backgroundColor: "var(--accent)", color: "var(--accent-text)" }}
           >
             <span>Live Demo</span>

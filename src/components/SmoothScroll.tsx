@@ -8,9 +8,14 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const lenis = new Lenis({
-      duration: 1.15,
+      duration: 1.2,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      orientation: "vertical",
+      gestureOrientation: "vertical",
       smoothWheel: true,
+      syncTouch: false,
+      touchMultiplier: 2,
+      infinite: false,
     });
 
     let rafId = 0;
@@ -22,7 +27,7 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
 
     const onScroll = () => {
       const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      setProgress(docHeight > 0 ? (window.scrollY / docHeight) * 100 : 0);
+      setProgress(docHeight > 0 ? Math.round((window.scrollY / docHeight) * 100) : 0);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
 
@@ -35,15 +40,7 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <div className="fixed top-0 left-0 right-0 h-[2px] z-[60] bg-transparent pointer-events-none">
-        <div
-          className="h-full transition-[width] duration-75"
-          style={{
-            width: `${progress}%`,
-            background: "linear-gradient(90deg, var(--accent), var(--accent-2))",
-          }}
-        />
-      </div>
+      <div className="scroll-progress" style={{ width: `${progress}%` }} />
       {children}
     </>
   );
